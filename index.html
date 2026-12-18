@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102a36">
+<title>Затерянный мир</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102a36;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;background:linear-gradient(#6fb7d2 0%,#b5d8c6 58%,#28634e 58%,#153d35 100%)}
+#sky{position:absolute;inset:0;background:radial-gradient(circle at 75% 15%,#fff7c2 0 4%,transparent 4.5%),linear-gradient(#6eb8d4,#c4dfd0 65%,#4c9368 65%);transition:filter .4s}
+#world{position:absolute;inset:0;overflow:hidden;perspective:700px}
+.island{position:absolute;left:50%;top:54%;width:min(115vw,700px);height:390px;transform:translate(-50%,-30%) rotateX(58deg);border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#5ba45f 0 34%,#347d52 35% 58%,#72583b 59% 68%,#24614e 69%);box-shadow:0 40px 30px #102e3566}
+#landmark{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(54px,14vw,110px);filter:drop-shadow(0 10px 5px #14352b88);transition:all .4s}
+#player{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);font-size:42px;filter:drop-shadow(0 5px 3px #153a33)}
+.tree{position:absolute;font-size:42px;filter:drop-shadow(0 5px 3px #234)}
+#hud{position:absolute;top:env(safe-area-inset-top,10px);left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#071d25c9;border:1px solid #ffffff2a;border-radius:14px;padding:9px 12px;font-size:12px;backdrop-filter:blur(8px);pointer-events:auto}
+#stats{line-height:1.55}#place{font-weight:800;font-size:14px}
+#actions{position:absolute;right:14px;bottom:calc(22px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,64px);gap:9px}
+button{border:1px solid #ffffff55;background:#09232dcc;color:#fff;border-radius:17px;min-height:56px;font-size:12px;font-weight:700;backdrop-filter:blur(8px);touch-action: manipulation}
+button:active{background:#367d68}
+#stick{position:absolute;left:20px;bottom:calc(26px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#09232d77;border:2px solid #ffffff55;touch-action:none}
+#nub{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#d7eee4bb;border:2px solid white}
+#menu{position:absolute;inset:0;background:#061b25eF;display:flex;align-items:center;justify-content:center;padding:22px;z-index:5}
+#menuCard{width:min(520px,100%);max-height:90%;overflow:auto;background:#143846;border:1px solid #ffffff33;border-radius:22px;padding:22px;box-shadow:0 20px 70px #0008}
+h1{font-size:30px;margin:0 0 8px}h2{font-size:20px;margin:0 0 12px}p{line-height:1.45;color:#d4e6df}
+.menuButtons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.menuButtons button{min-height:48px}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#071d25eF;padding:12px 17px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%;z-index:4}
+#journal{position:absolute;inset:8% 6%;background:#0b2833f2;border:1px solid #ffffff44;border-radius:18px;padding:18px;z-index:6;display:none;overflow:auto}
+#journal button{min-height:40px;padding:0 12px}
+.small{font-size:11px;color:#c5d8d1}
+@media(min-width:700px){#actions{right:30px;bottom:30px}#stick{left:30px;bottom:30px}}
+</style>
+</head>
+<body>
+<div id="game"><div id="sky"></div><div id="world"><div class="island"></div><div id="trees"></div><div id="landmark">🌴</div><div id="player">🧭</div></div></div>
+<div id="hud">
+ <div class="panel" id="stats"><div id="place">Зелёный остров</div><div>❤️ <span id="health">100</span>　✨ <span id="magic">3</span></div><div>🪵 <span id="wood">0</span>　🪨 <span id="stone">0</span>　🔮 <span id="artifact">0</span></div></div>
+ <div class="panel" style="text-align:right"><div>ЗАТЕРЯННЫЙ МИР</div><div class="small" id="weather">Исследуй острова</div><button style="min-height:34px;margin-top:5px" onclick="openJournal()">📖 Журнал</button></div>
+</div>
+<div id="stick"><div id="nub"></div></div>
+<div id="actions">
+ <button onclick="jump()">⬆ Прыжок</button><button onclick="act()">✋ Действие</button>
+ <button onclick="gather()">🪓 Собирать</button><button onclick="cast()">✨ Магия</button>
+ <button onclick="openMenu()">🗺️ Мир</button><button onclick="forge()">⚒️ Кузница</button>
+</div>
+<div id="toast"></div>
+<div id="menu"><div id="menuCard"><h1>🌎 Затерянный мир</h1><p>Исследуй пять загадочных стран, собирай ресурсы, находи древние артефакты и открывай тайны Великой библиотеки.</p><p class="small">Управление: двигай виртуальный джойстик слева. Кнопки справа отвечают за прыжок, действие, сбор ресурсов и магию.</p><div class="menuButtons"><button onclick="startGame()">Начать путешествие</button><button onclick="openJournal();closeMenu()">Журнал открытий</button></div></div></div>
+<div id="journal"><h2>📚 Журнал открытий</h2><div id="journalContent"></div><button onclick="closeJournal()" style="margin-top:14px">Закрыть</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const state={country:0,wood:0,stone:0,artifact:0,magic:3,health:100,discoveries:[],x:0,y:0,tools:[],library:false};
+const countries=[
+ {name:"Зелёный остров",icon:"🌴",desc:"Джунгли и древние руины",land:"🌴",sky:""},
+ {name:"Пустыня Солнца",icon:"🏜️",desc:"Затерянные храмы среди песков",land:"🗿"},
+ {name:"Ледяные земли",icon:"🏔️",desc:"Снежные вершины и ледяные пещеры",land:"❄️"},
+ {name:"Изумрудные джунгли",icon:"🌳",desc:"Древние деревья и тайные тропы",land:"🌳"},
+ {name:"Огненные горы",icon:"🌋",desc:"Вулканы, лава и редкие руды",land:"🌋"}
+];
+function toast(s){let t=$("toast");t.textContent=s;t.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.opacity=0,1900)}
+function update(){ $("place").textContent=countries[state.country].name;$("health").textContent=state.health;$("magic").textContent=state.magic;$("wood").textContent=state.wood;$("stone").textContent=state.stone;$("artifact").textContent=state.artifact;$("landmark").textContent=state.library&&state.country===0?"📚":countries[state.country].land;$("weather").textContent=countries[state.country].desc; }
+function startGame(){ $("menu").style.display="none";toast("Добро пожаловать! Исследуй мир.");update(); }
+function openMenu(){$("menu").style.display="flex"}
+function closeMenu(){$("menu").style.display="none"}
+function openJournal(){let d=state.discoveries.length?state.discoveries.map(x=>"• "+x).join("<br>"):"Пока нет открытий — отправляйся исследовать мир!";$("journalContent").innerHTML="<p><b>Открытые страны:</b> "+(state.country+1)+" / 5</p><p><b>Найденные открытия:</b><br>"+d+"</p><p><b>Созданные предметы:</b> "+(state.tools.join(", ")||"пока нет")+"</p><p><b>Великая библиотека:</b> "+(state.library?"найдена":"ещё не найдена")+"</p>";$("journal").style.display="block"}
+function closeJournal(){$("journal").style.display="none"}
+function addDiscovery(s){if(!state.discoveries.includes(s)){state.discoveries.push(s);toast("Новое открытие: "+s)}}
+function gather(){let n=Math.random();if(n<.42){state.wood+=1;toast("Ты собрал(а) дерево 🪵")}else if(n<.82){state.stone+=1;toast("Ты добыл(а) камень 🪨")}else{state.artifact++;addDiscovery("Древний артефакт");toast("Найден магический артефакт 🔮")}update()}
+function jump(){state.y=state.y===0?-1:0;$("player").style.top=state.y===-1?"52%":"60%";setTimeout(()=>{state.y=0;$("player").style.top="60%"},420)}
+function act(){if(state.country===0&&!state.library){state.library=true;addDiscovery("Остров Великой библиотеки");toast("Ты нашёл остров Великой библиотеки! 📚")}else{addDiscovery("Тайна "+countries[state.country].name);toast("Ты исследовал окрестности.")}update()}
+function cast(){if(state.magic<=0){toast("Магическая энергия закончилась");return}state.magic--;addDiscovery("След магии");toast("Волшебная вспышка озарила остров ✨");update()}
+function forge(){let made="";if(state.wood>=3){state.wood-=3;made="Деревянный посох";}else if(state.stone>=5&&state.wood>=2){state.stone-=5;state.wood-=2;made="Каменный клинок";}else if(state.stone>=8&&state.artifact>=1){state.stone-=8;state.artifact--;made="Рунический меч";}else{toast("Рецепты: посох — 3 дерева; клинок — 5 камня + 2 дерева; рунический меч — 8 камня + артефакт.");return}state.tools.push(made);addDiscovery("Создан предмет: "+made);toast("В кузнице создано: "+made+" ⚒️");update()}
+function travel(i){state.country=i;closeMenu();addDiscovery("Страна: "+countries[i].name);update();toast("Ты прибыл(а): "+countries[i].name)}
+// Touch joystick and keyboard controls
+const stick=$("stick"),nub=$("nub");let active=false,start={x:0,y:0};
+function move(e){if(!active)return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,len=Math.hypot(x,y),m=40;if(len>m){x=x/len*m;y=y/len*m}nub.style.transform=`translate(${x}px,${y}px)`;let p=$("player");p.style.left=`${50+x/7}%`;p.style.top=`${60+y/7}%`}
+stick.addEventListener("pointerdown",e=>{active=true;stick.setPointerCapture(e.pointerId);move(e)});
+stick.addEventListener("pointermove",move);
+function reset(){active=false;nub.style.transform="";$("player").style.left="50%";$("player").style.top="60%"}
+stick.addEventListener("pointerup",reset);stick.addEventListener("pointercancel",reset);
+window.addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="w")$("player").style.top="53%";if(e.key==="ArrowDown"||e.key==="s")$("player").style.top="66%";if(e.key===" " )jump()});
+function menuCountries(){let html="<h2>🗺️ Пять стран</h2><p>Выбери направление путешествия:</p><div class='menuButtons'>"+countries.map((c,i)=>`<button onclick="travel(${i})">${c.icon} ${c.name}</button>`).join("")+`<button onclick="travel(0)">📚 Великая библиотека</button></div><p class="small">На острове библиотеки нажми «Действие», чтобы открыть её портал и добавить открытие в журнал.</p><button onclick="closeMenu()" style="width:100%;margin-top:10px">Назад в игру</button>`;$("menuCard").innerHTML=html}
+const originalMenu=$("menuCard").innerHTML;
+window.openMenu=()=>{ $("menu").style.display="flex";menuCountries() };
+window.addEventListener("load",()=>{update();});
+</script>
+</body></html>
