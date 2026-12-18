@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#102a36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Затерянный мир</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102a36;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
@@ -38,7 +40,7 @@ h1{font-size:30px;margin:0 0 8px}h2{font-size:20px;margin:0 0 12px}p{line-height
 <div id="game"><div id="sky"></div><div id="world"><div class="island"></div><div id="trees"></div><div id="landmark">🌴</div><div id="player">🧭</div></div></div>
 <div id="hud">
  <div class="panel" id="stats"><div id="place">Зелёный остров</div><div>❤️ <span id="health">100</span>　✨ <span id="magic">3</span></div><div>🪵 <span id="wood">0</span>　🪨 <span id="stone">0</span>　🔮 <span id="artifact">0</span></div></div>
- <div class="panel" style="text-align:right"><div>ЗАТЕРЯННЫЙ МИР</div><div class="small" id="weather">Исследуй острова</div><button style="min-height:34px;margin-top:5px" onclick="openJournal()">📖 Журнал</button></div>
+ <div class="panel" style="text-align:right"><div>ЗАТЕРЯННЫЙ МИР</div><div class="small" id="weather">Исследуй острова</div><div class="small" id="saveStatus">💾 Автосохранение включено</div><button style="min-height:34px;margin-top:5px" onclick="openJournal()">📖 Журнал</button></div>
 </div>
 <div id="stick"><div id="nub"></div></div>
 <div id="actions">
@@ -51,7 +53,34 @@ h1{font-size:30px;margin:0 0 8px}h2{font-size:20px;margin:0 0 12px}p{line-height
 <div id="journal"><h2>📚 Журнал открытий</h2><div id="journalContent"></div><button onclick="closeJournal()" style="margin-top:14px">Закрыть</button></div>
 <script>
 const $=id=>document.getElementById(id);
+const SAVE_KEY="lost_world_save_v1";
 const state={country:0,wood:0,stone:0,artifact:0,magic:3,health:100,discoveries:[],x:0,y:0,tools:[],library:false};
+function saveGame(){
+ try{
+  const data={country:state.country,wood:state.wood,stone:state.stone,artifact:state.artifact,magic:state.magic,health:state.health,discoveries:state.discoveries,tools:state.tools,library:state.library};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  const s=$("saveStatus");if(s)s.textContent="💾 Прогресс сохранён";
+ }catch(e){const s=$("saveStatus");if(s)s.textContent="⚠️ Не удалось сохранить";}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const d=JSON.parse(raw);
+  if(!d||typeof d!=="object")return false;
+  state.country=Number.isInteger(d.country)&&d.country>=0&&d.country<countries.length?d.country:0;
+  for(const k of ["wood","stone","artifact","magic","health"])if(Number.isFinite(d[k]))state[k]=Math.max(0,d[k]);
+  state.discoveries=Array.isArray(d.discoveries)?d.discoveries.filter(x=>typeof x==="string").slice(0,200):[];
+  state.tools=Array.isArray(d.tools)?d.tools.filter(x=>typeof x==="string").slice(0,100):[];
+  state.library=!!d.library;
+  return true;
+ }catch(e){return false;}
+}
+function resetSave(){
+ if(!confirm("Начать заново? Текущий сохранённый прогресс будет удалён."))return;
+ localStorage.removeItem(SAVE_KEY);
+ Object.assign(state,{country:0,wood:0,stone:0,artifact:0,magic:3,health:100,discoveries:[],tools:[],library:false});
+ update();closeJournal();closeMenu();toast("Начато новое путешествие!");
+}
 const countries=[
  {name:"Зелёный остров",icon:"🌴",desc:"Джунгли и древние руины",land:"🌴",sky:""},
  {name:"Пустыня Солнца",icon:"🏜️",desc:"Затерянные храмы среди песков",land:"🗿"},
@@ -60,11 +89,11 @@ const countries=[
  {name:"Огненные горы",icon:"🌋",desc:"Вулканы, лава и редкие руды",land:"🌋"}
 ];
 function toast(s){let t=$("toast");t.textContent=s;t.style.opacity=1;clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.opacity=0,1900)}
-function update(){ $("place").textContent=countries[state.country].name;$("health").textContent=state.health;$("magic").textContent=state.magic;$("wood").textContent=state.wood;$("stone").textContent=state.stone;$("artifact").textContent=state.artifact;$("landmark").textContent=state.library&&state.country===0?"📚":countries[state.country].land;$("weather").textContent=countries[state.country].desc; }
+function update(){ $("place").textContent=countries[state.country].name;$("health").textContent=state.health;$("magic").textContent=state.magic;$("wood").textContent=state.wood;$("stone").textContent=state.stone;$("artifact").textContent=state.artifact;$("landmark").textContent=state.library&&state.country===0?"📚":countries[state.country].land;$("weather").textContent=countries[state.country].desc;saveGame(); }
 function startGame(){ $("menu").style.display="none";toast("Добро пожаловать! Исследуй мир.");update(); }
 function openMenu(){$("menu").style.display="flex"}
 function closeMenu(){$("menu").style.display="none"}
-function openJournal(){let d=state.discoveries.length?state.discoveries.map(x=>"• "+x).join("<br>"):"Пока нет открытий — отправляйся исследовать мир!";$("journalContent").innerHTML="<p><b>Открытые страны:</b> "+(state.country+1)+" / 5</p><p><b>Найденные открытия:</b><br>"+d+"</p><p><b>Созданные предметы:</b> "+(state.tools.join(", ")||"пока нет")+"</p><p><b>Великая библиотека:</b> "+(state.library?"найдена":"ещё не найдена")+"</p>";$("journal").style.display="block"}
+function openJournal(){let d=state.discoveries.length?state.discoveries.map(x=>"• "+x).join("<br>"):"Пока нет открытий — отправляйся исследовать мир!";$("journalContent").innerHTML="<p><b>Открытые страны:</b> "+(state.country+1)+" / 5</p><p><b>Найденные открытия:</b><br>"+d+"</p><p><b>Созданные предметы:</b> "+(state.tools.join(", ")||"пока нет")+"</p><p><b>Великая библиотека:</b> "+(state.library?"найдена":"ещё не найдена")+"</p><p class=\"small\">Прогресс сохраняется автоматически на этом устройстве.</p><button onclick=\"resetSave()\" style=\"margin-top:8px\">🗑️ Начать заново</button>";$("journal").style.display="block"}
 function closeJournal(){$("journal").style.display="none"}
 function addDiscovery(s){if(!state.discoveries.includes(s)){state.discoveries.push(s);toast("Новое открытие: "+s)}}
 function gather(){let n=Math.random();if(n<.42){state.wood+=1;toast("Ты собрал(а) дерево 🪵")}else if(n<.82){state.stone+=1;toast("Ты добыл(а) камень 🪨")}else{state.artifact++;addDiscovery("Древний артефакт");toast("Найден магический артефакт 🔮")}update()}
@@ -84,6 +113,8 @@ window.addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="w")$("playe
 function menuCountries(){let html="<h2>🗺️ Пять стран</h2><p>Выбери направление путешествия:</p><div class='menuButtons'>"+countries.map((c,i)=>`<button onclick="travel(${i})">${c.icon} ${c.name}</button>`).join("")+`<button onclick="travel(0)">📚 Великая библиотека</button></div><p class="small">На острове библиотеки нажми «Действие», чтобы открыть её портал и добавить открытие в журнал.</p><button onclick="closeMenu()" style="width:100%;margin-top:10px">Назад в игру</button>`;$("menuCard").innerHTML=html}
 const originalMenu=$("menuCard").innerHTML;
 window.openMenu=()=>{ $("menu").style.display="flex";menuCountries() };
-window.addEventListener("load",()=>{update();});
+window.addEventListener("load",()=>{const hadSave=loadGame();update();if(hadSave)toast("Сохранённое путешествие восстановлено 💾");});
+window.addEventListener("pagehide",saveGame);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveGame();});
 </script>
 </body></html>
